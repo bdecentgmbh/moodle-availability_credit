@@ -23,6 +23,7 @@
  */
 
 require_once('../../../config.php');
+require_once($CFG->dirroot . '/course/lib.php');
 require_once($CFG->dirroot . '/enrol/credit/lib.php');
 
 use availability_credit\condition;
