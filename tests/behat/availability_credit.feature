@@ -23,12 +23,13 @@ Feature: availability_credit
       | student1 | C1     | student        |
       | student2 | C1     | student        |
     And the following config values are set as admin:
-      | enableavailability    | 1                                |
-      | enrol_plugins_enabled | manual,guest,self,cohort,credit  |
+      | enableavailability | 1 |
     And the following "activities" exist:
       | activity | course | name   | intro | content      | section |
       | page     | C1     | Page 1 | Test  | Page content | 1       |
     And I log in as "admin"
+    And I navigate to "Plugins > Enrolments > Manage enrol plugins" in site administration
+    And I click on "Enable" "link" in the "Course credit enrolment" "table_row"
     And I navigate to "Plugins > Enrolments > Course credit enrolment" in site administration
     And I set the field "Profile field mapping" to "Credit (credit)"
     And I set the field "Profile fields per instance" to "Product credit (productcredit)"
