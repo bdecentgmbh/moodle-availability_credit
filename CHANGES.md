@@ -19,6 +19,7 @@
 - Fixed: the "already paid" message showed a placeholder; the payment page for guests links to the
   login page.
 - PHP 8.4: nullable parameter types.
+- German translation.
 - PHPUnit tests, Behat features and CI for Moodle 5.0 to 5.3.
 
 ## 1.0 (2025042900)
