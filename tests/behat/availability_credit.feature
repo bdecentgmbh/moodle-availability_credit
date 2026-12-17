@@ -71,3 +71,22 @@ Feature: availability_credit
     And I press "Continue"
     And I should see "leaving a balance of 30"
     And I should see "Page content"
+
+  Scenario: Students pay for a section with their credits
+    Given I am on the "Course 1" course page logged in as teacher1
+    And I turn editing mode on
+    And I edit the section "1"
+    And I expand all fieldsets
+    And I click on "Add restriction..." "button"
+    And I click on "Course credit payment" "button" in the "Add restriction..." "dialogue"
+    And I set the field "Cost" to "15"
+    And I press "Save changes"
+    And I log out
+    When I am on the "Course 1" course page logged in as student1
+    And I click on "course credits" "link" in the "region-main" "region"
+    Then I should see "15 course credits will be deducted from your balance of 30."
+    And I press "Continue"
+    And I should see "leaving a balance of 15"
+    And I should see "Page 1"
+    And I am on the "Course 1" course page
+    And I should not see "you use your course credits"
