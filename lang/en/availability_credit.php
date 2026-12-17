@@ -23,16 +23,19 @@
  */
 
 $string['ajaxerror'] = 'Error contacting server';
+$string['alreadypaid'] = 'You have already paid for this with your course credits.';
 $string['cost'] = 'Cost';
 $string['creditaccepted'] = 'Course credits accepted';
 $string['description'] = 'Require users to make a payment via course credits to access the activity or resource.';
 $string['eitherdescription'] = 'you use your <a href="{$a}">course credits</a>';
 $string['error_cost'] = 'You must provide a cost and it must be greater than 0.';
 $string['error_cost_must_number'] = 'The cost must be a whole number.';
+$string['field'] = 'Credits profile field';
+$string['fieldmissing'] = 'Profile field {$a} (not available)';
+$string['nocreditcondition'] = 'There is no course credit restriction on this activity or section.';
 $string['notdescription'] = 'you have not used your course credits';
 $string['paymentcompleted'] = 'The credit cost was deducted from your available credits leaving a balance of {$a}. Thank you.';
 $string['paymentrequired'] = 'You must use your course credits to access the activity or resource.';
-$string['paymentwaitremider'] = 'Please log in to continue with your payment.';
 $string['pluginname'] = 'Restriction by Course credit';
 $string['privacy:metadata'] = 'The Restriction by credit plugin does not store any personal data.';
 $string['sendpaymentbutton'] = 'Purchase via available credits';

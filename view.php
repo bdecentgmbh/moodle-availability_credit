@@ -15,125 +15,85 @@
 // along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
 
 /**
- * Prints a particular instance of credit
+ * Pay for an activity or section with course credits.
  *
  * @package    availability_credit
- * @copyright 2021 bdecent gmbh <https://bdecent.de>
+ * @copyright  2021 bdecent gmbh <https://bdecent.de>
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 
 require_once('../../../config.php');
 require_once($CFG->dirroot . '/enrol/credit/lib.php');
-$pay = optional_param('pay', 0, PARAM_BOOL);
+
+use availability_credit\condition;
 
 $contextid = required_param('contextid', PARAM_INT);
 $id = required_param('id', PARAM_INT);
+$pay = optional_param('pay', 0, PARAM_BOOL);
 
-$context = \context::instance_by_id($contextid);
-$availability = [];
-
-if ($context instanceof \context_module) {
-    $moduleavailability = $DB->get_field('course_modules', 'availability', ['id' => $id], MUST_EXIST);
-    $availability = json_decode($moduleavailability);
-} else {
-    $sectionsavailability = $DB->get_field('course_sections', 'availability', ['id' => $id], MUST_EXIST);
-    $availability = json_decode($sectionsavailability);
-}
-
-foreach ($availability->c as $condition) {
-    if (isset($condition->type)) {
-        if ($condition->type === 'credit') {
-            $credit = $condition;
-            break;
-        }
-    } else { // This may be a restriction set.
-        foreach ($condition->c as $innercondition) {
-            if ($innercondition->type === 'credit') {
-                $credit = $innercondition;
-                break;
-            }
-        }
+// The id and the context must name the same item: the cost is read from the item's restriction and the
+// payment is recorded for it.
+$context = context::instance_by_id($contextid);
+if ($context instanceof context_module) {
+    if ($context->instanceid != $id) {
+        throw new moodle_exception('invalidcoursemodule', 'error');
     }
+    [$course, $cm] = get_course_and_cm_from_cmid($id);
+    $availability = $cm->availability;
+    $tnxcontextid = $context->id;
+    $returnurl = $context->get_url();
+} else if ($context instanceof context_course) {
+    $section = $DB->get_record('course_sections', ['id' => $id, 'course' => $context->instanceid], '*', MUST_EXIST);
+    $course = get_course($context->instanceid);
+    $availability = $section->availability;
+    $tnxcontextid = $section->id;
+    $returnurl = course_get_url($course, $section->section);
+} else {
+    throw new moodle_exception('invalidcontext', 'error');
 }
-
-if (!isset($credit)) {
-    throw new \moodle_exception('No credit condition for this context.');
-}
-
-$coursecontext = $context->get_course_context();
-$course = $DB->get_record('course', ['id' => $coursecontext->instanceid]);
 
 require_login($course);
 
-if ($paymenttnx = $DB->get_record('availability_credit_tnx', ['userid' => $USER->id, 'contextid' => $contextid])) {
-    redirect($context->get_url(), get_string('paymentcompleted', 'availability_credit'));
+$credit = $availability ? condition::find_in_tree(json_decode($availability)) : null;
+if (!$credit || empty($credit->cost) || (int) $credit->cost <= 0) {
+    throw new moodle_exception('nocreditcondition', 'availability_credit');
 }
+$cost = (int) $credit->cost;
+$field = (int) ($credit->field ?? 0);
 
 $PAGE->set_url('/availability/condition/credit/view.php', ['contextid' => $contextid, 'id' => $id]);
 $PAGE->set_title($course->fullname);
 $PAGE->set_heading($course->fullname);
 
-if (!empty($credit->cost)) {
-    // Calculate localised and "." cost, make sure we send Credit the same value,
-    // please note Credit expects amount with 2 decimal places and "." separator.
-    $localisedcost = format_float($credit->cost, 2, true);
-    $cost = (int) $credit->cost;
+if ($DB->record_exists('availability_credit_tnx', ['userid' => $USER->id, 'contextid' => $tnxcontextid])) {
+    redirect($returnurl, get_string('alreadypaid', 'availability_credit'));
+}
 
-    if (isguestuser()) { // Force login only for guest user, not real users with guest role.
-        if (empty($CFG->loginhttps)) {
-            $wwwroot = $CFG->wwwroot;
-        } else {
-            // This actually is not so secure ;-), 'cause we're in unencrypted connection...
-            $wwwroot = str_replace("http://", "https://", $CFG->wwwroot);
-        }
-        $loginurl = new \moodle_url('/login/index.php');
-        echo $OUTPUT->header();
-        echo '<div class="mdl-align"><p>'.get_string('paymentrequired', 'availability_credit').'</p>';
-        echo '<div class="mdl-align"><p>'.get_string('paymentwaitremider', 'availability_credit').'</p>';
-        echo '<p><a href="'.$loginurl.'">'.get_string('loginsite').'</a></p>';
-        echo '</div>';
-        // Finish the page.
-        echo $OUTPUT->footer();
-        die;
-    } else {
-        $usercredits = enrol_credit_plugin::get_user_credits($USER->id);
-        // Can they afford it?
-        if ($cost > $usercredits) {
-            echo $OUTPUT->header();
-            notice(
-            get_string('insufficient_credits', 'enrol_credit', [
-            'credit_cost' => $cost,
-            'user_credits' => $usercredits]),
-            new \moodle_url('/course/view.php', ['id' => $course->id]));
-            // Finish the page.
-            echo $OUTPUT->footer();
-        }
-        // Check if we are paying for this.
-        if (!empty($pay) && confirm_sesskey()) {
+if (isguestuser()) {
+    echo $OUTPUT->header();
+    echo $OUTPUT->notification(get_string('paymentrequired', 'availability_credit'), 'info');
+    echo $OUTPUT->continue_button(get_login_url());
+    echo $OUTPUT->footer();
+    die;
+}
 
-            if ($context instanceof \context_module) {
-                // Process the payment.
-                $DB->insert_record('availability_credit_tnx',
-                ['userid' => $USER->id, 'contextid' => $contextid, 'timeupdated' => time()]);
-            } else {
-                // Process the payment.
-                $DB->insert_record('availability_credit_tnx',
-                    ['userid' => $USER->id, 'contextid' => $id, 'timeupdated' => time()]);
-            }
-
-            enrol_credit_plugin::deduct_credits($USER->id, $cost);
-            redirect($context->get_url(), get_string('paymentcompleted', 'availability_credit', $usercredits - $cost));
-        } else {
-            echo $OUTPUT->header();
-            echo $OUTPUT->confirm(
-                          get_string('checkout', 'enrol_credit', [
-                                     'credit_cost' => $cost,
-                                     'user_credits' => $usercredits]),
-                                      new \moodle_url('/availability/condition/credit/view.php',
-                                      ['contextid' => $contextid, 'id' => $id, 'pay' => true]),
-                                      $context->get_url());
-            // Finish the page.
-            echo $OUTPUT->footer();
-        }
+if ($pay && confirm_sesskey()) {
+    if (condition::pay($USER->id, $tnxcontextid, $cost, $field)) {
+        $balance = enrol_credit_plugin::get_user_credits($USER->id, $field);
+        redirect($returnurl, get_string('paymentcompleted', 'availability_credit', $balance));
     }
 }
+
+$usercredits = enrol_credit_plugin::get_user_credits($USER->id, $field);
+$a = ['credit_cost' => $cost, 'user_credits' => $usercredits];
+if ($cost > $usercredits) {
+    notice(get_string('insufficient_credits', 'enrol_credit', $a), new moodle_url('/course/view.php', ['id' => $course->id]));
+}
+
+echo $OUTPUT->header();
+echo $OUTPUT->confirm(
+    get_string('checkout', 'enrol_credit', $a),
+    new moodle_url('/availability/condition/credit/view.php', ['contextid' => $contextid, 'id' => $id, 'pay' => 1]),
+    $returnurl
+);
+echo $OUTPUT->footer();
