@@ -84,6 +84,10 @@ if ($pay && confirm_sesskey()) {
     }
 }
 
+if (!enrol_credit_plugin::is_usable_field($field)) {
+    notice(get_string('fieldnotusable', 'enrol_credit'), new moodle_url('/course/view.php', ['id' => $course->id]));
+}
+
 $usercredits = enrol_credit_plugin::get_user_credits($USER->id, $field);
 $a = ['credit_cost' => $cost, 'user_credits' => $usercredits];
 if ($cost > $usercredits) {

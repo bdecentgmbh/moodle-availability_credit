@@ -1,8 +1,12 @@
 # Changes
 
-## 1.1 (2026121700)
+## 1.1 (2026121701)
 
 - Moodle 5.0 to 5.3; Moodle 5.0 and Course credit enrolment (enrol_credit) 1.3 are now the minimum.
+- Privacy: the payments are described, exported and deleted (the plugin claimed to store no
+  personal data). Section payments are now stored in the course context with their section; the
+  upgrade converts existing ones. Payments are removed with their activity, section, course or user.
+- Security: like enrol_credit, only profile fields that users cannot change are used.
 - New: a restriction can spend the credits of another profile field than the site-wide "Profile
   field mapping" of enrol_credit. The fields to choose from are the "Profile fields per instance"
   of enrol_credit.

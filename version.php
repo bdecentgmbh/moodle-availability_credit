@@ -30,4 +30,4 @@ $plugin->supported = [500, 503]; // Moodle 5.0 to 5.3.
 $plugin->release = '1.1';
 $plugin->maturity = MATURITY_STABLE;
 $plugin->component = 'availability_credit';
-$plugin->dependencies = ['enrol_credit' => 2026121700];
+$plugin->dependencies = ['enrol_credit' => 2026121701];
