@@ -23,7 +23,8 @@ Feature: availability_credit
       | student1 | C1     | student        |
       | student2 | C1     | student        |
     And the following config values are set as admin:
-      | enableavailability | 1 |
+      | enableavailability    | 1                                |
+      | enrol_plugins_enabled | manual,guest,self,cohort,credit  |
     And the following "activities" exist:
       | activity | course | name   | intro | content      | section |
       | page     | C1     | Page 1 | Test  | Page content | 1       |
@@ -60,7 +61,7 @@ Feature: availability_credit
     And I click on "Add restriction..." "button"
     And I click on "Course credit payment" "button" in the "Add restriction..." "dialogue"
     And I set the field "Cost" to "20"
-    And I set the field "Credits profile field" to "Product credit (productcredit)"
+    And I set the field with xpath "//select[@name='field']" to "Product credit (productcredit)"
     And I press "Save and return to course"
     And I log out
     When I am on the "Course 1" course page logged in as student1
