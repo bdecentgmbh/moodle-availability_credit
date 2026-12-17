@@ -15,18 +15,19 @@
 // along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
 
 /**
- * Version info.
+ * Version info
  *
- * @package availability_credit
- * @copyright 2021 bdecent gmbh <https://bdecent.de>
- * @license http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
+ * @package    availability_credit
+ * @copyright  2021 bdecent gmbh <https://bdecent.de>
+ * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 
 defined('MOODLE_INTERNAL') || die();
 
-$plugin->version = 2025042900;
-$plugin->requires = 2018120300;
-$plugin->release = "Version 1";
-$plugin->maturity   = MATURITY_STABLE;
+$plugin->version = 2026121701;
+$plugin->requires = 2025041400; // Moodle 5.0.
+$plugin->supported = [500, 503]; // Moodle 5.0 to 5.3.
+$plugin->release = '1.1';
+$plugin->maturity = MATURITY_STABLE;
 $plugin->component = 'availability_credit';
-$plugin->dependencies = ['enrol_credit' => 2020052900];
+$plugin->dependencies = ['enrol_credit' => 2026121701];

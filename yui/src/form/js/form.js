@@ -1,9 +1,9 @@
 /**
- * JavaScript for form editing date conditions.
+ * JavaScript for form editing course credit conditions.
  *
  * @module moodle-availability_credit-form
  */
-M.availability_credit = M.availability_credit || {};
+M.availability_credit = M.availability_credit || {}; // eslint-disable-line camelcase
 
 /**
  * @class M.availability_credit.form
@@ -12,31 +12,55 @@ M.availability_credit = M.availability_credit || {};
 M.availability_credit.form = Y.Object(M.core_availability.plugin);
 
 /**
+ * Profile fields that can hold the credits, as {id, name}; id 0 is the site-wide field.
+ *
+ * @property fields
+ * @type Array
+ */
+M.availability_credit.form.fields = [];
+
+/**
  * Initialises this plugin.
  *
  * @method initInner
- * @param {Array} currencies Array of currency_code => localised string
+ * @param {Array} fields Profile fields that can hold the credits
  */
-M.availability_credit.form.initInner = function (currencies) {
-    this.currencies = currencies;
+M.availability_credit.form.initInner = function(fields) {
+    this.fields = fields || [];
 };
 
-M.availability_credit.form.getNode = function (json) {
-    var selected_string = '';
-    var html = '';
-    html += '<div><label>';
-    html += M.util.get_string('cost', 'availability_credit');
-    html += '<input name="cost" type="text" /></label></div>';
+M.availability_credit.form.getNode = function(json) {
+    var html = '<span class="availability-group mb-3"><label>' +
+        M.util.get_string('cost', 'availability_credit') +
+        ' <input name="cost" type="text" class="form-control d-inline-block w-auto" size="6"/></label></span>';
+
+    var fields = this.fields.slice();
+    var current = json.field ? parseInt(json.field, 10) : 0;
+    var known = fields.some(function(field) {
+        return field.id === current;
+    });
+    if (current && !known) {
+        fields.push({id: current, name: M.util.get_string('fieldmissing', 'availability_credit', current)});
+    }
+    if (fields.length > 1) {
+        html += ' <span class="availability-group mb-3"><label>' +
+            M.util.get_string('field', 'availability_credit') +
+            ' <select name="field" class="form-select d-inline-block w-auto">';
+        fields.forEach(function(field) {
+            html += '<option value="' + field.id + '">' + Y.Escape.html(field.name) + '</option>';
+        });
+        html += '</select></label></span>';
+    }
 
     var node = Y.Node.create('<span>' + html + '</span>');
 
     // Set initial values based on the value from the JSON data in Moodle
     // database. This will have values undefined if creating a new one.
-    if (json.businessemail) {
-        node.one('input[name=businessemail]').set('value', json.businessemail);
-    }
     if (json.cost) {
         node.one('input[name=cost]').set('value', json.cost);
+    }
+    if (node.one('select[name=field]')) {
+        node.one('select[name=field]').set('value', String(current));
     }
 
     // Add event handlers (first time only).
@@ -44,27 +68,25 @@ M.availability_credit.form.getNode = function (json) {
         M.availability_credit.form.addedEvents = true;
 
         var root = Y.one('.availability-field');
-
-        root.delegate('change', function () {
-            // The key point is this update call. This call will update
-            // the JSON data in the hidden field in the form, so that it
-            // includes the new value of the checkbox.
+        root.delegate('change', function() {
+            // Update the JSON data in the hidden field of the form.
             M.core_availability.form.update();
-        }, '.availability_credit input');
+        }, '.availability_credit input, .availability_credit select');
     }
 
     return node;
 };
 
-M.availability_credit.form.fillValue = function (value, node) {
-    // This function gets passed the node (from above) and a value
-    // object. Within that object, it must set up the correct values
-    // to use within the JSON data in the form. Should be compatible
-    // with the structure used in the __construct and save functions
-    // within condition.php.
-
+M.availability_credit.form.fillValue = function(value, node) {
+    // Compatible with the structure used in the __construct and save functions of condition.php.
     value.cost = this.getValue('cost', node);
-
+    var select = node.one('select[name=field]');
+    if (select) {
+        var field = parseInt(select.get('value'), 10);
+        if (field > 0) {
+            value.field = field;
+        }
+    }
 };
 
 /**
@@ -72,31 +94,30 @@ M.availability_credit.form.fillValue = function (value, node) {
  * dot or comma).
  *
  * @method getValue
+ * @param {String} field Name of the input field
+ * @param {Y.Node} node The condition's node
  * @return {Number|String} Value of field as number or string if not valid
  */
-M.availability_credit.form.getValue = function (field, node) {
+M.availability_credit.form.getValue = function(field, node) {
     // Get field value.
     var value = node.one('input[name=' + field + ']').get('value');
 
-    // If it is not a valid positive number, return false.
+    // If it is not a valid positive number, return the string.
     if (!(/^[0-9]+([.,][0-9]+)?$/.test(value))) {
         return value;
     }
 
     // Replace comma with dot and parse as floating-point.
-    var result = parseFloat(value.replace(',', '.'));
-    return result;
+    return parseFloat(value.replace(',', '.'));
 };
 
-M.availability_credit.form.fillErrors = function (errors, node) {
+M.availability_credit.form.fillErrors = function(errors, node) {
     var value = {};
     this.fillValue(value, node);
 
-    if ((!Number.isInteger(value.cost))) {
+    if (!Number.isInteger(value.cost)) {
         errors.push('availability_credit:error_cost_must_number');
-    }
-
-    if ((value.cost !== undefined && Number.isInteger(value.cost)) && value.cost <= 0) {
+    } else if (value.cost <= 0) {
         errors.push('availability_credit:error_cost');
     }
 };

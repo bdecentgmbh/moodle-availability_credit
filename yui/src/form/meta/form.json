@@ -4,6 +4,7 @@
         "base",
         "node",
         "event",
+        "escape",
         "moodle-core_availability-form"
     ]
   }
