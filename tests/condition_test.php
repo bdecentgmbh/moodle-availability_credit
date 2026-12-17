@@ -116,25 +116,25 @@ final class condition_test extends \advanced_testcase {
         $cm = $this->create_restricted_page(tree::get_root_json([condition::get_json(20)]));
         $info = new info_module($cm);
         $condition = new condition(condition::get_json(20));
-        $tnxcontextid = (int) $cm->context->id;
+        $contextid = (int) $cm->context->id;
 
         $this->assertFalse($condition->is_available(false, $info, false, $this->user->id));
         $this->assertTrue($condition->is_available(true, $info, false, $this->user->id));
 
         // Not enough credits: nothing is deducted, no access.
         \enrol_credit_plugin::add_credits($this->user->id, 15);
-        $this->assertFalse(condition::pay($this->user->id, $tnxcontextid, 20));
+        $this->assertFalse(condition::pay($this->user->id, $contextid, 0, 20));
         $this->assertEquals(15, \enrol_credit_plugin::get_user_credits($this->user->id));
         $this->assertFalse($condition->is_available(false, $info, false, $this->user->id));
 
         \enrol_credit_plugin::add_credits($this->user->id, 15);
-        $this->assertTrue(condition::pay($this->user->id, $tnxcontextid, 20));
+        $this->assertTrue(condition::pay($this->user->id, $contextid, 0, 20));
         $this->assertEquals(10, \enrol_credit_plugin::get_user_credits($this->user->id));
         $this->assertTrue($condition->is_available(false, $info, false, $this->user->id));
         $this->assertFalse($condition->is_available(true, $info, false, $this->user->id));
 
         // Paying again does not charge again.
-        $this->assertTrue(condition::pay($this->user->id, $tnxcontextid, 20));
+        $this->assertTrue(condition::pay($this->user->id, $contextid, 0, 20));
         $this->assertEquals(10, \enrol_credit_plugin::get_user_credits($this->user->id));
 
         // Others have not paid.
@@ -152,8 +152,10 @@ final class condition_test extends \advanced_testcase {
         $info = new info_section($section);
         $condition = new condition(condition::get_json(5));
 
+        $coursecontextid = (int) \context_course::instance($this->course->id)->id;
+
         \enrol_credit_plugin::add_credits($this->user->id, 5);
-        $this->assertTrue(condition::pay($this->user->id, (int) $section->id, 5));
+        $this->assertTrue(condition::pay($this->user->id, $coursecontextid, (int) $section->id, 5));
         $this->assertEquals(0, \enrol_credit_plugin::get_user_credits($this->user->id));
         $this->assertTrue($condition->is_available(false, $info, false, $this->user->id));
     }
@@ -170,10 +172,10 @@ final class condition_test extends \advanced_testcase {
         $cm = $this->create_restricted_page(tree::get_root_json([condition::get_json(10, $other->id)]));
 
         \enrol_credit_plugin::add_credits($this->user->id, 50);
-        $this->assertFalse(condition::pay($this->user->id, (int) $cm->context->id, 10, (int) $other->id));
+        $this->assertFalse(condition::pay($this->user->id, (int) $cm->context->id, 0, 10, (int) $other->id));
 
         \enrol_credit_plugin::add_credits($this->user->id, 12, $other->id);
-        $this->assertTrue(condition::pay($this->user->id, (int) $cm->context->id, 10, (int) $other->id));
+        $this->assertTrue(condition::pay($this->user->id, (int) $cm->context->id, 0, 10, (int) $other->id));
         $this->assertEquals(2, \enrol_credit_plugin::get_user_credits($this->user->id, $other->id));
         $this->assertEquals(50, \enrol_credit_plugin::get_user_credits($this->user->id));
     }

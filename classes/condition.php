@@ -31,8 +31,8 @@ use core_availability\info_module;
  * Credit condition.
  *
  * Users get access once they have paid the cost with their course credits (enrol_credit). A payment is a
- * record in availability_credit_tnx: for an activity its contextid is the module context id, for a section
- * the section id.
+ * record in availability_credit_tnx: for an activity, contextid is the module context and sectionid 0; for a
+ * section, contextid is the course context and sectionid the section.
  *
  * @package availability_credit
  */
@@ -121,19 +121,26 @@ class condition extends \core_availability\condition {
     }
 
     /**
-     * Id stored in availability_credit_tnx for the item the info is about.
+     * The availability_credit_tnx fields that identify a payment for the item the info is about.
      *
      * @param \core_availability\info $info
-     * @return int module context id or section id, 0 if unknown
+     * @return array|null ['contextid' => ..., 'sectionid' => ...], null if the item is not known
      */
-    protected static function get_tnx_contextid(\core_availability\info $info): int {
+    public static function get_item(\core_availability\info $info): ?array {
         if ($info instanceof info_section) {
-            return (int) $info->get_section()->id;
+            $section = $info->get_section();
+            if (empty($section->id)) {
+                return null;
+            }
+            return ['contextid' => (int) $info->get_context()->id, 'sectionid' => (int) $section->id];
         }
         if ($info instanceof info_module) {
-            return (int) $info->get_context()->id;
+            if (empty($info->get_course_module()->id)) {
+                return null;
+            }
+            return ['contextid' => (int) $info->get_context()->id, 'sectionid' => 0];
         }
-        return 0;
+        return null;
     }
 
     /**
@@ -143,12 +150,13 @@ class condition extends \core_availability\condition {
      * recorded, so that a double submission charges only once and no access is granted without payment.
      *
      * @param int $userid
-     * @param int $tnxcontextid module context id or section id (see the class comment)
+     * @param int $contextid module context of an activity, course context of a section
+     * @param int $sectionid section, 0 for an activity
      * @param int $cost cost in credits
      * @param int $field profile field holding the credits, 0 for the site-wide field
      * @return bool true if the user has paid (now or before), false if the credits did not suffice
      */
-    public static function pay(int $userid, int $tnxcontextid, int $cost, int $field = 0): bool {
+    public static function pay(int $userid, int $contextid, int $sectionid, int $cost, int $field = 0): bool {
         global $CFG, $DB;
         require_once($CFG->dirroot . '/enrol/credit/lib.php');
 
@@ -157,11 +165,11 @@ class condition extends \core_availability\condition {
         }
 
         $lockfactory = \core\lock\lock_config::get_lock_factory('availability_credit');
-        if (!$lock = $lockfactory->get_lock('pay_' . $userid . '_' . $tnxcontextid, 10)) {
+        if (!$lock = $lockfactory->get_lock("pay_{$userid}_{$contextid}_{$sectionid}", 10)) {
             return false;
         }
         try {
-            $paid = ['userid' => $userid, 'contextid' => $tnxcontextid];
+            $paid = ['userid' => $userid, 'contextid' => $contextid, 'sectionid' => $sectionid];
             if ($DB->record_exists('availability_credit_tnx', $paid)) {
                 return true;
             }
@@ -194,8 +202,8 @@ class condition extends \core_availability\condition {
         global $DB;
 
         $allow = false;
-        if ($id = self::get_tnx_contextid($info)) {
-            $allow = $DB->record_exists('availability_credit_tnx', ['userid' => $userid, 'contextid' => $id]);
+        if ($item = self::get_item($info)) {
+            $allow = $DB->record_exists('availability_credit_tnx', $item + ['userid' => $userid]);
         }
 
         if ($not) {

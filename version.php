@@ -24,7 +24,7 @@
 
 defined('MOODLE_INTERNAL') || die();
 
-$plugin->version = 2026121700;
+$plugin->version = 2026121701;
 $plugin->requires = 2025041400; // Moodle 5.0.
 $plugin->supported = [500, 503]; // Moodle 5.0 to 5.3.
 $plugin->release = '1.1';

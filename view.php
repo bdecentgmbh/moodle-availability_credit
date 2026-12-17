@@ -40,13 +40,13 @@ if ($context instanceof context_module) {
     }
     [$course, $cm] = get_course_and_cm_from_cmid($id);
     $availability = $cm->availability;
-    $tnxcontextid = $context->id;
+    $item = ['contextid' => $context->id, 'sectionid' => 0];
     $returnurl = $context->get_url();
 } else if ($context instanceof context_course) {
     $section = $DB->get_record('course_sections', ['id' => $id, 'course' => $context->instanceid], '*', MUST_EXIST);
     $course = get_course($context->instanceid);
     $availability = $section->availability;
-    $tnxcontextid = $section->id;
+    $item = ['contextid' => $context->id, 'sectionid' => $section->id];
     $returnurl = course_get_url($course, $section->section);
 } else {
     throw new moodle_exception('invalidcontext', 'error');
@@ -65,7 +65,7 @@ $PAGE->set_url('/availability/condition/credit/view.php', ['contextid' => $conte
 $PAGE->set_title($course->fullname);
 $PAGE->set_heading($course->fullname);
 
-if ($DB->record_exists('availability_credit_tnx', ['userid' => $USER->id, 'contextid' => $tnxcontextid])) {
+if ($DB->record_exists('availability_credit_tnx', $item + ['userid' => $USER->id])) {
     redirect($returnurl, get_string('alreadypaid', 'availability_credit'));
 }
 
@@ -78,7 +78,7 @@ if (isguestuser()) {
 }
 
 if ($pay && confirm_sesskey()) {
-    if (condition::pay($USER->id, $tnxcontextid, $cost, $field)) {
+    if (condition::pay($USER->id, $item['contextid'], $item['sectionid'], $cost, $field)) {
         $balance = enrol_credit_plugin::get_user_credits($USER->id, $field);
         redirect($returnurl, get_string('paymentcompleted', 'availability_credit', $balance));
     }

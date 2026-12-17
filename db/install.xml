@@ -1,14 +1,15 @@
 <?xml version="1.0" encoding="UTF-8" ?>
-<XMLDB PATH="availability/condition/credit/db" VERSION="20200529" COMMENT="XMLDB file for Moodle availability/condition/credit"
+<XMLDB PATH="availability/condition/credit/db" VERSION="20261217" COMMENT="XMLDB file for Moodle availability/condition/credit"
     xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
     xsi:noNamespaceSchemaLocation="../../../../lib/xmldb/xmldb.xsd"
 >
   <TABLES>
-    <TABLE NAME="availability_credit_tnx" COMMENT="Holds all known information about Credit transactions">
+    <TABLE NAME="availability_credit_tnx" COMMENT="Payments with course credits for restricted activities and sections">
       <FIELDS>
         <FIELD NAME="id" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="true"/>
         <FIELD NAME="userid" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false"/>
-        <FIELD NAME="contextid" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false"/>
+        <FIELD NAME="contextid" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false" COMMENT="Module context of a paid activity, course context of a paid section"/>
+        <FIELD NAME="sectionid" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false" COMMENT="Paid section, 0 for an activity"/>
         <FIELD NAME="timeupdated" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false"/>
       </FIELDS>
       <KEYS>
@@ -16,6 +17,10 @@
         <KEY NAME="context_idx" TYPE="foreign" FIELDS="contextid" REFTABLE="context" REFFIELDS="id"/>
         <KEY NAME="user_idx" TYPE="foreign" FIELDS="userid" REFTABLE="user" REFFIELDS="id"/>
       </KEYS>
+      <INDEXES>
+        <INDEX NAME="usercontextsection" UNIQUE="true" FIELDS="userid, contextid, sectionid"/>
+        <INDEX NAME="sectionid" UNIQUE="false" FIELDS="sectionid"/>
+      </INDEXES>
     </TABLE>
   </TABLES>
 </XMLDB>
