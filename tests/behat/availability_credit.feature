@@ -73,7 +73,8 @@ Feature: availability_credit
     And I should see "Page content"
 
   Scenario: Students pay for a section with their credits
-    Given I am on "Course 1" course homepage with editing mode on
+    Given I am on the "Course 1" course page logged in as teacher1
+    And I turn editing mode on
     And I edit the section "1"
     And I expand all fieldsets
     And I click on "Add restriction..." "button"
